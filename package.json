@@ -1,0 +1,32 @@
+{
+  "name": "filesure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "test": "node --test scripts/search.test.mjs",
+    "data:prepare": "node scripts/prepare.mjs",
+    "prebuild": "npm run data:prepare",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "latest",
+    "fuse.js": "^7",
+    "geist": "^1"
+  },
+  "devDependencies": {
+    "papaparse": "^5",
+    "typescript": "^5.9",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "@tailwindcss/postcss": "^4",
+    "postcss": "^8"
+  }
+}

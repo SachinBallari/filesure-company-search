@@ -1,0 +1,11 @@
+/*.jpg
+/*.webp
+/references/
+/*.pdf
+/*.docx
+.env*
+*.log
+.next/
+node_modules/
+.git/
+.vscode/
