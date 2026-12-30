@@ -38,14 +38,14 @@ Run `node scripts/accuracy.mjs` with Node 24 to regenerate [the per-query report
 - src/lib/storage.ts retains filesure:history: newest-first, 50 unique trimmed case-insensitive queries, timestamp in epoch ms and optional allowlisted filters/sort from explicit submission. Legacy strings have unknown dates. Replay rebuilds a fixed /search URL and updates recency. Home and History subscribe via src/components/use-history.ts (storage and filesure-history events).
 - Local query and calendar-day filters do not record activity. Includes local times, deletion feedback, native confirmation dialog, empty states and privacy disclosure. Clearing affects only history.
 - Verified production browser submission, replay, deduplication, reload, date windows, filtering, deletion, cancel/clear, bookmark isolation, Home sync and overflow at 320–1440px. Compared desktop/mobile screenshots. npm test 21/21, typecheck and production build passed. No lint script configured.
-- All five screens implemented. Not deployed. See the release notes below.
+- All five screens implemented. Deployed on Vercel Hobby. See the release notes below.
 
 ## Final verification and release
 
 - System-first type with Geist fallback, neutral sidebar, compact controls and visible focus. Cmd/Ctrl+K focuses an available search input. Home centers a concise prompt; results use separators; the profile combines key facts in one strip; saved cards have flat metadata; history uses compact table rows. Reduced motion supported.
 - Inspected all ten JPG references and the project logo, plus before/after screenshots. All five routes checked locally at 1440, 1280, 768 and 390px. Production browser checks covered journeys A–H, persistence, filters, mobile navigation, keyboard suggestions and copy confirmation.
 - 600 unique CINs; 90 former names, 510 empty former names; all dates and capital values parsed. Status totals: 339 Active, 85 Strike Off, 85 Under Liquidation, 91 Amalgamated. 25 Node tests, typecheck and production build passed. No lint script configured.
-- Local production smoke test passed across all five screens, including fuzzy autocomplete, combined filters, pagination, bookmarks, history, mobile and favicon. No remote or production deployment yet. Confirm distribution permission and repository visibility before publishing. Use the root Next.js project, no secrets; verify the deployed routes and assets before documenting the live URL.
+- Local production smoke test passed across all five screens, including fuzzy autocomplete, combined filters, pagination, bookmarks, history, mobile and favicon. Private repository https://github.com/SachinBallari/filesure-company-search (master) connected to Vercel. Public production https://filesure-company-search-snowy-one.vercel.app verified across all five screens, filtered typo search, former names, CIN, refresh, persistent saved/history, mobile and assets.
 
 ## Permanent visual direction — all remaining phases
 

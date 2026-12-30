@@ -2,6 +2,10 @@
 
 Find Indian companies even when you know only part of a name, a previous name, or a CIN. This internship project searches a supplied snapshot of 600 records, not a live company registry. Registration status is not a financial risk rating.
 
+[Live application](https://filesure-company-search-snowy-one.vercel.app) · [GitHub repository (private)](https://github.com/SachinBallari/filesure-company-search)
+
+Built with Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Fuse.js and Papa Parse. Hosted on Vercel.
+
 ## Run locally
 
 Use Node.js 24 and npm. No database, account, environment variables or API keys are required.
