@@ -1,4 +1,4 @@
-﻿# FileSure — Final verification
+# FileSure — Final verification
 
 Next.js App Router, strict TypeScript, Tailwind v4, local Geist and Lucide. Run npm ci, npm run dev, npm run typecheck or npm run build (includes data preparation). Vercel defaults; no secrets or backend.
 
@@ -9,7 +9,13 @@ Next.js App Router, strict TypeScript, Tailwind v4, local Geist and Lucide. Run 
 ## Phase 02 — complete
 
 - src/lib/indexed-companies.ts shares one createSearch index from src/lib/search.ts: deduplicated CIN map, normalized current/former names and a Fuse.js vocabulary. NFKC, lowercase, punctuation and whitespace folding, dotted initials, Pvt → Private and Ltd → Limited. Preserve India and other meaningful words; distinguish public and private suffixes.
-- Order: exact CIN only (prefix allowed in preview), exact current, normalized current, exact former, current prefix, current partial/tokens/initials, former partial, fuzzy. Tie-break on field, position, registered name and CIN. No fuzzy tokens under four characters. Suggestions require a dataset phrase.
+- Ranking: exact CIN → exact registered name → exact former name → normalized current or former name → prefix → partial tokens or initials → fuzzy matches. Whole corrected phrases and matching legal-suffix spelling win fuzzy ties before position, field, name and CIN. Each CIN appears once.
+
+Fuse.js searches the shared token vocabulary (threshold 0.36, location ignored). A lookup handles adjacent swaps, including short words. Score and length checks limit corrections; three-letter fragments need another known company word, and six-letter two-edit matches need context or matching endpoints. Exact CIN submissions never use fuzzy matching. Ambiguous names can identify multiple companies; check the CIN.
+
+### Search accuracy audit
+
+Run `node scripts/accuracy.mjs` with Node 24 to regenerate [the per-query report](SEARCH_AUDIT.md). The fixed suite covers 40 companies. Of 450 positive queries, 444 ranked first (98.67%) and all 450 ranked in the top three. All 12 negatives returned no matches. All 462 cases passed their rank and autocomplete checks, up from 423 before tuning. Six former-name queries or variants ranked second or third because the name also belongs to current companies. These are controlled dataset variants, not a real-world accuracy estimate.
 - src/components/company-search.tsx: shared combobox, 175 ms debounce, six options, keyboard selection opens details. src/app/search/results.tsx: URL q, repeated status/state, inclusive from/to years and min/max rupees, sort and page. OR within categories, AND across; seven sort modes, 15 more per page. CompanyCard renders original data and match reason. Mobile filters collapse. Loading, empty, invalid CIN, filtered-out and error states provided.
 - src/lib/storage.ts: filesure:saved stores CIN strings; filesure:history stores up to 50 unique {query,timestamp} entries (epoch ms; legacy strings read as timestamp 0). Only submissions are recorded.
 - Verification: npm test (Node 24) 21/21 passed including all 600 CINs. TypeScript and production build passed. No lint script configured. Browser tested keyboard selection, details/back, URL filters, sorting, load more, bookmarks, history, and overflow at 320–1440px.
@@ -38,8 +44,8 @@ Next.js App Router, strict TypeScript, Tailwind v4, local Geist and Lucide. Run 
 
 - System-first type with Geist fallback, neutral sidebar, compact controls and visible focus. Cmd/Ctrl+K focuses an available search input. Home centers a concise prompt; results use separators; the profile combines key facts in one strip; saved cards have flat metadata; history uses compact table rows. Reduced motion supported.
 - Inspected all ten JPG references and the project logo, plus before/after screenshots. All five routes checked locally at 1440, 1280, 768 and 390px. Production browser checks covered journeys A–H, persistence, filters, mobile navigation, keyboard suggestions and copy confirmation.
-- 600 unique CINs; 90 former names, 510 empty former names; all dates and capital values parsed. Status totals: 339 Active, 85 Strike Off, 85 Under Liquidation, 91 Amalgamated. 23 Node tests, typecheck and production build passed. No lint script configured.
-- No remote or production deployment yet. Confirm distribution permission and repository visibility before publishing. Use the root Next.js project, no secrets; verify the deployed routes and assets before documenting the live URL.
+- 600 unique CINs; 90 former names, 510 empty former names; all dates and capital values parsed. Status totals: 339 Active, 85 Strike Off, 85 Under Liquidation, 91 Amalgamated. 25 Node tests, typecheck and production build passed. No lint script configured.
+- Local production smoke test passed across all five screens, including fuzzy autocomplete, combined filters, pagination, bookmarks, history, mobile and favicon. No remote or production deployment yet. Confirm distribution permission and repository visibility before publishing. Use the root Next.js project, no secrets; verify the deployed routes and assets before documenting the live URL.
 
 ## Permanent visual direction — all remaining phases
 
@@ -58,7 +64,3 @@ Use the supplied references as the primary layout inspiration, not a generic Saa
 3. Keep the minimalist design tokens above: white and neutral gray surfaces, black primary actions, restrained accents, Geist or Inter, Lucide outlines, subtle borders, consistent spacing and radii, clear hierarchy, accessible interactions and responsive layouts.
 4. Before marking a screen complete, compare the rendered screen with its references. Inspect desktop and mobile screenshots when browser screenshot tools are available. Report verification limitations honestly.
 5. Preserve finished screens. Make targeted refinements only where needed, within the original three-hour deadline and usage budget. Retain this section across phase updates.
-
-
-
-

@@ -1,4 +1,4 @@
-﻿# FileSure — Company Search
+# FileSure — Company Search
 
 Find Indian companies even when you know only part of a name, a previous name, or a CIN. This internship project searches a supplied snapshot of 600 records, not a live company registry. Registration status is not a financial risk rating.
 
@@ -41,7 +41,13 @@ Next.js App Router and TypeScript power five routes under `src/app`: `/`, `/sear
 
 At 600 rows a reusable in-memory index avoids network round trips and a separate search service. `src/lib/search.ts` retains original display values, normalizes Unicode, case, punctuation and whitespace, expands Pvt and Ltd, and supports initials. Public and private suffixes remain distinct. CIN submissions use exact lookup, not fuzzy matching.
 
-Ranking: exact CIN → exact registered name → normalized name → exact former name → current prefix → current tokens or partial name → former partial name → fuzzy match. Field, position, name and CIN resolve ties. Fuse.js checks unknown tokens of at least four characters against dataset vocabulary with length and score limits. It can miss unusual spellings. Each CIN appears once.
+Ranking: exact CIN → exact registered name → exact former name → normalized current or former name → prefix → partial tokens or initials → fuzzy matches. Whole corrected phrases and matching legal-suffix spelling win fuzzy ties before position, field, name and CIN. Each CIN appears once.
+
+Fuse.js searches the shared token vocabulary (threshold 0.36, location ignored). A lookup handles adjacent swaps, including short words. Score and length checks limit corrections; three-letter fragments need another known company word, and six-letter two-edit matches need context or matching endpoints. Exact CIN submissions never use fuzzy matching. Ambiguous names can identify multiple companies; check the CIN.
+
+### Search accuracy audit
+
+Run `node scripts/accuracy.mjs` with Node 24 to regenerate [the per-query report](SEARCH_AUDIT.md). The fixed suite covers 40 companies. Of 450 positive queries, 444 ranked first (98.67%) and all 450 ranked in the top three. All 12 negatives returned no matches. All 462 cases passed their rank and autocomplete checks, up from 423 before tuning. Six former-name queries or variants ranked second or third because the name also belongs to current companies. These are controlled dataset variants, not a real-world accuracy estimate.
 
 ### Privacy and limits
 

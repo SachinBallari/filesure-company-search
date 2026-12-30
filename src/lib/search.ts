@@ -81,18 +81,33 @@ export function createSearch(records: readonly Company[]) {
   ].filter(Boolean);
   const fuse = new Fuse(vocabulary, { includeScore: true, ignoreLocation: true, threshold: 0.36 });
   const words = new Set(vocabulary);
+  // Fuse counts a swap as two edits, excluding short words like "Agro".
+  const swaps = new Map<string, string>();
+  for (const word of vocabulary) {
+    for (let i = 1; i < word.length; i++) {
+      const swapped = word.slice(0, i - 1) + word[i] + word[i - 1] + word.slice(i + 1);
+      swaps.set(swapped, word);
+    }
+  }
   const byCin = new Map(rows.map((row) => [row.company.company_number, row]));
 
   function corrections(tokens: string[], loose = false) {
     return tokens.map((token) => {
-      if (words.has(token) || token.length < 4 || token.length > 32) return token;
+      if (words.has(token) || token.length > 32) return token;
+      const swapped = swaps.get(token);
+      if (swapped) return swapped;
+      // Permit a missing letter in a short sector only alongside a company word.
+      const context = tokens.some(t => t !== token && words.has(t) && !["private", "limited", "india"].includes(t));
+      if (token.length < 4 && !(token.length === 3 && context)) return token;
+      const twoEdits = loose || token.length >= 6;
       const hit = fuse
         .search(token)
         .find(
           ({ item, score = 1 }) =>
             Math.abs(item.length - token.length) <= 2 &&
-            score * token.length <= (loose || token.length >= 7 ? 2.01 : 1.01) &&
-            (score <= 0.29 || loose),
+            score * token.length <= (twoEdits ? 2.01 : 1.01) &&
+            (score <= 0.29 || loose || context ||
+              (token.length === 6 && token[0] === item[0] && token.at(-1) === item.at(-1))),
         );
       return hit?.item ?? token;
     });
@@ -124,11 +139,17 @@ export function createSearch(records: readonly Company[]) {
     const correctedQuery = corrected.join(" ");
     const fuzzy = correctedQuery !== query;
     const results: Result[] = [];
+    const abbreviated = /\b(?:pvt|ltd)\b/.test(raw);
+    const priority = (hit: Result) =>
+      hit.rank === 3 && hit.company.old_name.toLowerCase() === raw ? 1.5 : hit.rank;
     for (const { company, current, former } of rows) {
       let rank: number;
       let field: Result["field"] = "name";
       if (company.name.toLowerCase() === raw) rank = 1;
-      else if (current === query) rank = 2;
+      else if (former && company.old_name.toLowerCase() === raw) {
+        rank = 3;
+        field = "old_name";
+      } else if (current === query) rank = 2;
       else if (former === query) {
         rank = 3;
         field = "old_name";
@@ -137,6 +158,9 @@ export function createSearch(records: readonly Company[]) {
       else if (former && (partial(former, tokens) || initials(former, query))) {
         rank = 6;
         field = "old_name";
+      } else if (fuzzy && former === correctedQuery && current !== correctedQuery) {
+        rank = 7;
+        field = "old_name";
       } else if (fuzzy && partial(current, corrected)) rank = 7;
       else if (fuzzy && former && partial(former, corrected)) {
         rank = 7;
@@ -144,19 +168,22 @@ export function createSearch(records: readonly Company[]) {
       } else continue;
       const name = field === "name" ? current : former;
       const position = name.indexOf(rank === 7 ? correctedQuery : query);
+      // Prefer whole corrected phrases over token overlap, then preserve suffix spelling.
+      const full = rank === 7 && name === correctedQuery;
+      const sameStyle = abbreviated === /\b(?:pvt|ltd)\b/i.test(company[field]);
       results.push({
         company,
         field,
         rank,
         matchType: matchTypes[rank],
-        score: position < 0 ? 100 : position,
+        score: full ? (sameStyle ? -2 : -1) : position < 0 ? 100 : position,
       });
     }
     return results.sort(
       (a, b) =>
-        a.rank - b.rank ||
-        Number(a.field === "old_name") - Number(b.field === "old_name") ||
+        priority(a) - priority(b) ||
         a.score - b.score ||
+        Number(a.field === "old_name") - Number(b.field === "old_name") ||
         compareNames(a, b),
     );
   }

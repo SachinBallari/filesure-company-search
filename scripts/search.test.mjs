@@ -66,8 +66,20 @@ test("invalid CIN and preview-only prefixes", () => {
 });
 test("empty input", () => assert.deepEqual(search("  ... "), []));
 test("close suggestion without query replacement", () => {
-  assert.deepEqual(search("Devxri"), []);
-  assert.equal(suggest("Devxri"), "Devgiri");
+  assert.deepEqual(search("Xirnax"), []);
+  assert.equal(suggest("Xirnax"), "Girnar");
+});
+test("anchored two-edit queries return results without accepting a suggestion", () => {
+  assert.match(search("Devxri")[0].company.name, /^Devgiri /);
+});
+test("fuzzy results support combined filters and sorting without changing relevance order", () => {
+  const hits = search("Vasundra");
+  assert.ok(hits.length > 15);
+  const params = new URLSearchParams("status=Active&state=Karnataka&from=1986&to=2025&min=1000000&max=50000000&sort=high");
+  const selected = refine(hits, params);
+  assert.ok(selected.length > 1);
+  assert.deepEqual(selected.map(r => r.company), refine(search("Vasundhra"), params).map(r => r.company));
+  assert.deepEqual(search("Vasundra", true).slice(0,6), hits.slice(0,6));
 });
 test("AND across categories, OR within, inclusive bounds", () => {
   const params = new URLSearchParams(
